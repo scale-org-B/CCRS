@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Financial Oversight - KOR Institute</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css"/>
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css"/>
+    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css"/>
+</head>
+<body class="role-admin">
+<div class="dashboard-layout">
+    <aside class="dashboard-sidebar">
+        <div class="sidebar-header">
+            <h1>Admin Control Center</h1>
+        </div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/admin/dashboard}" class="nav-link">Dashboard</a>
+            <a th:href="@{/admin/enrollments}" class="nav-link">Enrollment Approval</a>
+            <a th:href="@{/admin/users}" class="nav-link">Super Users</a>
+            <a th:href="@{/admin/departments}" class="nav-link">Departments</a>
+            <a th:href="@{/admin/reports}" class="nav-link active">Financial Oversight</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <span th:text="${userName}">Admin</span>
+                <form th:action="@{/auth/logout}" method="post"><button class="btn btn-outline btn-sm" type="submit">Logout</button></form>
+            </div>
+        </div>
+    </aside>
+    <main class="dashboard-main">
+        <header class="dashboard-header">
+            <h2>Financial Oversight</h2>
+        </header>
+        <section class="dashboard-section">
+            <h3>Revenue Snapshot</h3>
+            <p>Total Revenue: <strong th:text="${snapshot.totalRevenue}">0</strong></p>
+            <p>Unpaid Invoices: <strong th:text="${snapshot.unpaidCount}">0</strong></p>
+        </section>
+        <section class="dashboard-section">
+            <h2>Unpaid Students</h2>
+            <div class="table-wrap">
+                <table class="data-table js-data-table js-export-table" data-export-title="Unpaid Students">
+                    <thead><tr><th>Invoice</th><th>Student</th><th>Email</th><th>Amount</th><th>Status</th></tr></thead>
+                    <tbody>
+                    <tr th:each="row : ${unpaidRows}">
+                        <td th:text="${row.invoiceNumber}">INV</td><td th:text="${row.studentName}">Name</td><td th:text="${row.studentEmail}">mail</td><td th:text="${row.amount}">0</td><td th:text="${row.status}">DUE</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(unpaidRows)}">
+                        <td style="text-align: center;">No unpaid students found.</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="dashboard-section">
+            <h2>Payment Reconciliation</h2>
+            <div class="table-wrap">
+                <table class="data-table js-data-table js-export-table" data-export-title="Payment Reconciliation">
+                    <thead>
+                    <tr>
+                        <th>Transaction</th>
+                        <th>Invoice</th>
+                        <th>Student</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Cheque No.</th>
+                        <th>Bank</th>
+                        <th>IFSC</th>
+                        <th>Status</th>
+                        <th>Paid At</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="payment : ${payments}">
+                        <td th:text="${payment.transactionId}">TXN</td>
+                        <td th:text="${payment.invoiceNumber}">INV</td>
+                        <td th:text="${payment.studentName}">Name</td>
+                        <td th:text="${payment.amount}">0</td>
+                        <td th:text="${payment.paymentMethod}">CASH</td>
+                        <td th:text="${payment.chequeNumber != null ? payment.chequeNumber : '-'}">-</td>
+                        <td th:text="${payment.chequeBankName != null ? payment.chequeBankName : '-'}">-</td>
+                        <td th:text="${payment.chequeIfscCode != null ? payment.chequeIfscCode : '-'}">-</td>
+                        <td th:text="${payment.paymentStatus}">PAID</td>
+                        <td th:text="${payment.paidAt != null ? #temporals.format(payment.paidAt, 'yyyy-MM-dd HH:mm') : '-'}">-</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(payments)}">
+                        <td style="text-align: center;">No payments recorded yet.</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.js-data-table').forEach(function (table) {
+            var hasExport = table.classList.contains('js-export-table');
+            var options = {
+                pageLength: 10,
+                order: [],
+                language: { search: "Filter:" }
+            };
+            if (hasExport) {
+                options.dom = 'Bfrtip';
+                options.buttons = [{
+                    extend: 'excelHtml5',
+                    title: table.getAttribute('data-export-title') || 'Report'
+                }];
+            }
+            $(table).DataTable(options);
+        });
+    });
+</script>
+</body>
+</html>
+
+

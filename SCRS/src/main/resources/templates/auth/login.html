@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Login - KOR Institute</title>
+<link href="/css/style.css" rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="auth-page">
+<div class="login-shell">
+<section class="login-hero">
+<div class="hero-badge">Admissions 2026 Open</div>
+<h1>KOR Institute of Technology</h1>
+<p class="subtitle">Center for Applied Sciences, Engineering and Commerce</p>
+<p class="hero-copy">
+                    Welcome to the official student portal for registration, semester fee workflow,
+                    and enrollment tracking.
+                </p>
+<div class="hero-points">
+<p><strong>Established:</strong> 1998</p>
+<p><strong>Accreditation:</strong> NAAC A+</p>
+<p><strong>Campus:</strong> Riverfront Knowledge District</p>
+</div>
+<div class="hero-motto">
+                    "Learning with discipline. Leading with integrity."
+                </div>
+</section>
+<section class="auth-card login-card">
+<h2>Portal Sign In</h2>
+<!-- Top-level switch links for quick navigation between Student and Authority login. -->
+<div class="switch-links">
+<a class="switch-link" data-type="STUDENT" href="/auth/login?type=student" th:classappend="${loginType == 'STUDENT'} ? ' active' : ''" th:href="@{/auth/login(type='student')}">Student</a>
+<a class="switch-link" data-type="AUTHORITY" href="/auth/login?type=authority" th:classappend="${loginType == 'AUTHORITY'} ? ' active' : ''" th:href="@{/auth/login(type='authority')}">College authority</a>
+</div>
+<p class="msg success" th:if="${param.logout}">You have been logged out successfully.</p>
+<p class="msg error" th:if="${error}" th:text="${error}"></p>
+<p class="msg success" th:if="${success}" th:text="${success}"></p>
+<form class="auth-form" method="post" th:action="@{/auth/login}" th:object="${loginRequest}">
+<input th:name="${_csrf.parameterName}" th:value="${_csrf.token}" type="hidden"/>
+<input id="loginTypeInput" name="loginType" th:value="${loginType}" type="hidden"/>
+<div class="form-group">
+<label class="required" for="username">Email or Mobile</label>
+<input autocomplete="username" id="username" name="username" placeholder="Enter email or 10-digit mobile" required="" th:field="*{username}" type="text"/>
+<span class="field-error" th:errors="*{username}" th:if="${#fields.hasErrors('username')}"></span>
+</div>
+<div class="form-group">
+<label class="required" for="password">Password</label>
+<input autocomplete="current-password" id="password" name="password" placeholder="Enter password" required="" th:field="*{password}" type="password"/>
+<span class="field-error" th:errors="*{password}" th:if="${#fields.hasErrors('password')}"></span>
+</div>
+<div class="form-actions">
+<button class="btn btn-primary" type="submit">Sign In</button>
+</div>
+<div class="auth-links">
+<a th:href="@{/auth/forgot-password}">Forgot password?</a>
+<a th:href="@{/auth/register}">Create account</a>
+</div>
+</form>
+<div class="login-footer">
+                    Admissions Helpline: +91 22 4100 2233 | Email: admissions@kor.edu
+                </div>
+</section>
+</div>
+<script>
+            (function(){
+                const loginTypeInput = document.getElementById('loginTypeInput');
+                const switchLinks = document.querySelectorAll('.switch-link');
+                const heading = document.querySelector('.login-card h2');
+
+                function setActive(type) {
+                    switchLinks.forEach(s => s.classList.toggle('active', s.dataset.type === type));
+                    if (loginTypeInput) loginTypeInput.value = type;
+                    if (heading) heading.textContent = type === 'AUTHORITY' ? 'Authority Sign In' : 'Portal Sign In';
+                    if (history && history.replaceState) {
+                        const url = new URL(window.location);
+                        url.searchParams.set('type', type.toLowerCase());
+                        history.replaceState(null, '', url);
+                    }
+                }
+
+                switchLinks.forEach(link => {
+                    link.addEventListener('click', function(e){
+                        e.preventDefault();
+                        setActive(this.dataset.type);
+                    });
+                });
+
+                const initial = (loginTypeInput && loginTypeInput.value) ? loginTypeInput.value : 'STUDENT';
+                setActive(initial);
+            })();
+        </script>
+</div>
+    <script src="/js/form-validation.js" defer></script>
+</body>
+</html>

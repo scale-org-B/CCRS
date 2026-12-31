@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Confirm Enrollment - KOR Institute</title>
+<link href="/css/style.css" rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body class="role-student">
+<header class="dashboard-header">
+<h1>KOR Institute of Technology Student Portal</h1>
+<nav class="dashboard-nav">
+<a class="nav-link" th:href="@{/dashboard}">Home</a>
+<a class="nav-link active" th:href="@{/courses}">Courses</a>
+</nav>
+<div class="user-info">
+<span style="margin-right: 1rem;">Welcome, <span th:text="${#authentication.name}">Student</span></span>
+</div>
+</header>
+<div class="dashboard-layout">
+<main class="dashboard-main">
+<section class="dashboard-section" style="max-width: 800px; margin: 0 auto;">
+<h2>Course Enrollment Form</h2>
+<div class="msg error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
+<div class="msg success" th:if="${successMessage}" th:text="${successMessage}">Success</div>
+<div class="form-preview" style="margin-bottom: 2rem;">
+<h3 style="margin-top: 0; color: #0f3460;" th:text="${course.code} + ': ' + ${course.name}">Course Name</h3>
+<p style="margin: 0; color: #666;">
+<strong>Credits:</strong> <span th:text="${course.credits}">3</span>
+</p>
+<p style="margin: 0; color: #666;">
+<strong>Program:</strong> <span th:text="${course.programName}">BCA</span>
+</p>
+<p style="margin: 0; color: #666;">
+<strong>Program Level:</strong> <span th:text="${course.programLevel}">UG</span>
+</p>
+<p style="margin: 0; color: #666;">
+<strong>Duration:</strong> <span th:text="${course.durationSemesters + ' Semesters'}">6 Semesters</span>
+</p>
+<p style="margin: 0; color: #666;">
+<strong>Required Qualification:</strong> <span th:text="${course.requiredQualification}">12th pass</span>
+</p>
+<p style="margin: 0; color: #666;">
+<strong>Required Documents:</strong>
+<span th:if="${#lists.isEmpty(requiredDocumentLabels)}">As per your highest qualification</span>
+<span th:each="label, stat : ${requiredDocumentLabels}" th:if="${!#lists.isEmpty(requiredDocumentLabels)}">
+<span th:text="${label}">Document</span><span th:if="${!stat.last}">, </span>
+</span>
+</p>
+</div>
+<form enctype="multipart/form-data" method="post" th:action="@{/courses/{id}/enroll(id=${course.id})}">
+<input th:name="${_csrf.parameterName}" th:value="${_csrf.token}" type="hidden"/>
+<div class="form-group">
+<label class="required">Full Name</label>
+<input class="form-control" name="fullName" placeholder="Enter your full legal name" required="" type="text"/>
+</div>
+<div class="form-group">
+<label class="required">Date of Birth</label>
+<input class="form-control" name="dob" required="" type="date"/>
+</div>
+<div class="form-group">
+<label class="required">Gender</label>
+<div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+<label><input name="gender" required="" type="radio" value="MALE"/> Male</label>
+<label><input name="gender" required="" type="radio" value="FEMALE"/> Female</label>
+<label><input name="gender" required="" type="radio" value="OTHER"/> Other</label>
+</div>
+</div>
+<div class="form-group">
+<label class="required">Caste Category</label>
+<div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+<label><input name="caste" required="" type="radio" value="GENERAL"/> General</label>
+<label><input name="caste" required="" type="radio" value="OBC"/> OBC</label>
+<label><input name="caste" required="" type="radio" value="SC"/> SC</label>
+<label><input name="caste" required="" type="radio" value="ST"/> ST</label>
+<label><input name="caste" required="" type="radio" value="EWS"/> EWS</label>
+</div>
+</div>
+<div class="form-group">
+<label class="required">Past Education Marks (%)</label>
+<input class="form-control" max="100" min="0" name="pastMarks" placeholder="e.g. 85.5" required="" step="0.01" type="number"/>
+<small style="color: #666;">Enter your aggregate percentage from previous qualification.</small>
+</div>
+<div class="form-group">
+<label class="required">Highest Qualification</label>
+<input class="form-control" name="highestQualification" placeholder="e.g. 12th Science (PCM), BCA, BBA" required="" type="text"/>
+</div>
+<div class="form-group">
+<label class="required">Board / University</label>
+<input class="form-control" name="boardUniversity" placeholder="e.g. GSEB, CBSE, GTU" required="" type="text"/>
+</div>
+<div class="form-group">
+<label class="required">Year of Passing</label>
+<input class="form-control" max="2099" min="1990" name="passingYear" placeholder="e.g. 2024" required="" type="number"/>
+</div>
+<div class="form-group">
+<label>Upload Documents</label>
+<p class="muted" style="margin: 0 0 0.6rem 0;" th:if="${!#lists.isEmpty(requiredDocumentLabels)}">
+                            Required for this course:
+                            <span th:each="label, stat : ${requiredDocumentLabels}">
+<span th:text="${label}">Document</span><span th:if="${!stat.last}">, </span>
+</span>
+</p>
+<p class="muted" style="margin: 0 0 0.6rem 0;" th:if="${#lists.isEmpty(requiredDocumentLabels)}">
+                            No mandatory document list is configured for this course. Upload at least one relevant document.
+                        </p>
+<div id="documentsContainer">
+<div class="document-row" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.75rem; margin-bottom: 0.75rem; align-items: end;">
+<div>
+<label class="required" style="font-size: 0.9rem;">Document Type</label>
+<select class="form-control" name="documentTypes" required="">
+<option value="">Select document type</option>
+<option th:each="entry : ${documentTypeOptions.entrySet()}" th:text="${entry.value}" th:value="${entry.key}">
+                                            Document
+                                        </option>
+</select>
+</div>
+<div>
+<label class="required" style="font-size: 0.9rem;">Upload File</label>
+<input accept=".pdf,.jpg,.jpeg,.png" class="form-control" name="documentFiles" required="" type="file"/>
+</div>
+<button class="btn btn-secondary remove-document-btn" style="height: 42px;" type="button">Remove</button>
+</div>
+</div>
+<button class="btn btn-secondary" id="addDocumentBtn" style="margin-top: 0.5rem;" type="button">Add Document</button>
+<small style="color: #666;">Allowed files: PDF/JPG/JPEG/PNG. Max 20MB per file.</small>
+</div>
+<div class="form-group">
+<label>Additional Comments / Statement of Purpose</label>
+<textarea class="form-control" name="comments" placeholder="Why do you want to join this course?" rows="4"></textarea>
+</div>
+<div style="display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap;">
+<button class="btn btn-primary" style="flex: 1;" type="submit">Submit Application</button>
+<a class="btn btn-secondary" style="flex: 0 0 auto;" th:href="@{/courses/{id}(id=${course.id})}">Cancel</a>
+</div>
+</form>
+</section>
+</main>
+</div>
+<template id="documentRowTemplate">
+<div class="document-row" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.75rem; margin-bottom: 0.75rem; align-items: end;">
+<div>
+<label style="font-size: 0.9rem;">Document Type</label>
+<select class="form-control" name="documentTypes" required="">
+<option value="">Select document type</option>
+<option th:each="entry : ${documentTypeOptions.entrySet()}" th:text="${entry.value}" th:value="${entry.key}">
+                        Document
+                    </option>
+</select>
+</div>
+<div>
+<label style="font-size: 0.9rem;">Upload File</label>
+<input accept=".pdf,.jpg,.jpeg,.png" class="form-control" name="documentFiles" required="" type="file"/>
+</div>
+<button class="btn btn-secondary remove-document-btn" style="height: 42px;" type="button">Remove</button>
+</div>
+</template>
+<script th:inline="javascript">
+        (function () {
+            const container = document.getElementById('documentsContainer');
+            const addDocumentBtn = document.getElementById('addDocumentBtn');
+            const rowTemplate = document.getElementById('documentRowTemplate');
+            const form = container.closest('form');
+            const requiredDocs = /*[[${requiredDocumentTypes}]]*/ [];
+
+            function updateRemoveButtons() {
+                const rows = container.querySelectorAll('.document-row');
+                rows.forEach((row) => {
+                    const removeBtn = row.querySelector('.remove-document-btn');
+                    const isRequired = row.dataset.required === 'true';
+                    removeBtn.disabled = rows.length === 1 || isRequired;
+                });
+            }
+
+            function nextRequiredType() {
+                if (!Array.isArray(requiredDocs) || requiredDocs.length === 0) {
+                    return '';
+                }
+                const selected = Array.from(container.querySelectorAll('select[name="documentTypes"]'))
+                    .map((el) => el.value)
+                    .filter((v) => v);
+                return requiredDocs.find((doc) => !selected.includes(doc)) || '';
+            }
+
+            function addRow(selectedType, isRequired) {
+                const clone = rowTemplate.content.cloneNode(true);
+                const row = clone.querySelector('.document-row');
+                if (row && isRequired) {
+                    row.dataset.required = 'true';
+                }
+                if (row && selectedType) {
+                    const select = row.querySelector('select[name="documentTypes"]');
+                    if (select) {
+                        select.value = selectedType;
+                    }
+                }
+                container.appendChild(clone);
+                updateRemoveButtons();
+            }
+
+            addDocumentBtn.addEventListener('click', () => addRow(nextRequiredType(), false));
+
+            container.addEventListener('click', function (event) {
+                if (!event.target.classList.contains('remove-document-btn')) {
+                    return;
+                }
+                const row = event.target.closest('.document-row');
+                if (!row) {
+                    return;
+                }
+                row.remove();
+                updateRemoveButtons();
+            });
+
+            async function compressImageFile(file) {
+                const imageBitmap = await createImageBitmap(file);
+                const maxDimension = 1280;
+                let targetWidth = imageBitmap.width;
+                let targetHeight = imageBitmap.height;
+                if (targetWidth > maxDimension || targetHeight > maxDimension) {
+                    const ratio = Math.min(maxDimension / targetWidth, maxDimension / targetHeight);
+                    targetWidth = Math.max(1, Math.round(targetWidth * ratio));
+                    targetHeight = Math.max(1, Math.round(targetHeight * ratio));
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = targetWidth;
+                canvas.height = targetHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(imageBitmap, 0, 0, targetWidth, targetHeight);
+
+                let quality = 0.8;
+                let blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+                while (blob && blob.size > 700 * 1024 && quality > 0.35) {
+                    quality -= 0.1;
+                    blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+                }
+                if (!blob) {
+                    return file;
+                }
+                const extSafe = (file.name || 'document').replace(/\.[^/.]+$/, '');
+                return new File([blob], extSafe + '.jpg', { type: 'image/jpeg' });
+            }
+
+            form.addEventListener('submit', async function (event) {
+                const rows = container.querySelectorAll('.document-row');
+                let hasValidDocument = false;
+                let hasInvalidRow = false;
+                const allowedExt = ['pdf', 'jpg', 'jpeg', 'png'];
+                const maxBytes = 20 * 1024 * 1024;
+                const asyncTasks = [];
+
+                rows.forEach((row) => {
+                    const typeInput = row.querySelector('select[name=\"documentTypes\"]');
+                    const fileInput = row.querySelector('input[name=\"documentFiles\"]');
+                    const hasType = typeInput.value.trim() !== '';
+                    const hasFile = fileInput.files.length > 0;
+
+                    if (hasType && hasFile) {
+                        const file = fileInput.files[0];
+                        const fileName = (file.name || '').toLowerCase();
+                        const ext = fileName.includes('.') ? fileName.split('.').pop() : '';
+                        if (!allowedExt.includes(ext)) {
+                            hasInvalidRow = true;
+                            return;
+                        }
+                        if (file.size > maxBytes) {
+                            hasInvalidRow = true;
+                            return;
+                        }
+                        if (file.type && file.type.startsWith('image/')) {
+                            asyncTasks.push((async () => {
+                                const optimized = await compressImageFile(file);
+                                const transfer = new DataTransfer();
+                                transfer.items.add(optimized);
+                                fileInput.files = transfer.files;
+                            })());
+                        }
+                        hasValidDocument = true;
+                        return;
+                    }
+                    if (!hasType && !hasFile) {
+                        return;
+                    }
+                    hasInvalidRow = true;
+                });
+
+                if (!hasValidDocument || hasInvalidRow) {
+                    event.preventDefault();
+                    alert('Please add complete document rows only. Allowed files: PDF/JPG/JPEG/PNG and max 20MB per file.');
+                    return;
+                }
+
+                if (asyncTasks.length > 0) {
+                    event.preventDefault();
+                    try {
+                        await Promise.all(asyncTasks);
+                        form.submit();
+                    } catch (err) {
+                        alert('Unable to process image before upload. Please try another image.');
+                    }
+                }
+            });
+
+            if (Array.isArray(requiredDocs) && requiredDocs.length > 0) {
+                container.innerHTML = '';
+                requiredDocs.forEach((docType) => addRow(docType, true));
+            }
+            updateRemoveButtons();
+        })();
+    </script>
+    <script src="/js/form-validation.js" defer></script>
+</body>
+</html>

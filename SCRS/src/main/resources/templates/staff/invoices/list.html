@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Invoice Operations - KOR Institute</title>
+<link href="/css/style.css" rel="stylesheet" th:href="@{/css/style.css}"/>
+<link href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css" rel="stylesheet"/>
+<link href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css" rel="stylesheet"/>
+</head>
+<body class="role-staff">
+<header class="dashboard-header">
+<h1>Invoice Operations</h1>
+<nav class="dashboard-nav">
+<a class="nav-link" th:href="@{/staff/dashboard}">Dashboard</a>
+<a class="nav-link" th:href="@{/staff/fee-structures}">Fee Structures</a>
+<a class="nav-link active" th:href="@{/staff/invoices}">Invoice Ops</a>
+<a class="nav-link" th:href="@{/staff/reports}">Financial Reports</a>
+</nav>
+</header>
+<div class="dashboard-layout">
+<main class="dashboard-main">
+<section class="dashboard-section">
+<h2>Generate Semester Invoice</h2>
+<p class="muted">Generate semester invoice only after enrollment approval.</p>
+<form class="form-row" method="post" th:action="@{/staff/invoices/generate}">
+<div class="form-group">
+<label class="required">Student</label>
+<select name="studentId" required="">
+<option value="">Select student</option>
+<option th:each="s : ${students}" th:text="${s.fullName + ' (' + s.email + ')'}" th:value="${s.id}">Student</option>
+</select>
+</div>
+<div class="form-group">
+<label class="required">Semester</label>
+<input min="1" name="semester" required="" type="number" value="1"/>
+</div>
+<div class="form-group"><label> </label><button class="btn btn-primary" type="submit">Generate</button></div>
+</form>
+<div class="msg success" th:if="${successMessage}" th:text="${successMessage}">Success</div>
+<div class="msg error" th:if="${errorMessage}" th:text="${errorMessage}">Error</div>
+</section>
+<section class="dashboard-section">
+<h2>Generated Invoices</h2>
+<div class="table-wrap">
+<table class="data-table js-data-table">
+<thead>
+<tr>
+<th>Invoice</th><th>Student</th><th>Status</th><th>Total</th><th>Paid</th><th>Due</th><th>Issued</th><th>Due Date</th><th>Offline Payment</th>
+</tr>
+</thead>
+<tbody>
+<tr th:each="row : ${invoiceRows}">
+<td th:text="${row.invoiceNumber}">INV</td>
+<td>
+<div th:text="${row.studentName}">Student</div>
+<small th:text="${row.studentEmail}">mail@example.com</small>
+</td>
+<td><span class="status-badge" th:classappend="${' ' + #strings.toLowerCase(row.status)}" th:text="${row.status}">DUE</span></td>
+<td th:text="${row.totalAmount}">0.00</td>
+<td th:text="${row.paidAmount}">0.00</td>
+<td th:text="${row.dueAmount}">0.00</td>
+<td th:text="${row.issuedAt != null ? #temporals.format(row.issuedAt, 'yyyy-MM-dd HH:mm') : '-'}">-</td>
+<td th:text="${row.dueDate != null ? #temporals.format(row.dueDate, 'yyyy-MM-dd HH:mm') : '-'}">-</td>
+<td>
+<form class="inline-form" method="post" th:action="@{/staff/invoices/{invoiceId}/offline-payment(invoiceId=${row.invoiceId})}" th:if="${row.status == 'DUE' or row.status == 'PARTIAL'}">
+<select class="js-payment-method" name="method" style="max-width: 120px; margin-bottom: 0.35rem;">
+<option value="CASH">CASH</option>
+<option value="CHEQUE">CHEQUE</option>
+</select>
+<input min="0.01" name="amount" placeholder="Amount" required="" step="0.01" style="max-width: 120px; margin-bottom: 0.35rem;" type="number"/>
+<input class="js-cheque-detail" disabled="" name="chequeNumber" placeholder="Cheque No." style="max-width: 140px; margin-bottom: 0.35rem; display: none;" type="text"/>
+<input class="js-cheque-detail" disabled="" name="chequeBankName" placeholder="Bank Name" style="max-width: 160px; margin-bottom: 0.35rem; display: none;" type="text"/>
+<input class="js-cheque-detail" disabled="" name="chequeIfscCode" placeholder="IFSC Code" style="max-width: 120px; margin-bottom: 0.35rem; display: none;" type="text"/>
+<button class="btn btn-sm btn-primary" type="submit">Record</button>
+</form>
+<span class="muted" th:if="${row.status == 'PAID'}">Fully Paid</span>
+<span class="muted" th:if="${row.status == 'CANCELLED'}">Cancelled</span>
+</td>
+</tr>
+<tr th:if="${#lists.isEmpty(invoiceRows)}">
+<td style="text-align: center; color: #64748b;">No invoices generated yet.</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.js-data-table').forEach(function (table) {
+            $(table).DataTable({
+                pageLength: 10,
+                order: [],
+                language: { search: "Filter:" }
+            });
+        });
+        document.querySelectorAll('form.inline-form').forEach(function (form) {
+            var methodSelect = form.querySelector('.js-payment-method');
+            var chequeInputs = form.querySelectorAll('.js-cheque-detail');
+            if (!methodSelect || chequeInputs.length === 0) {
+                return;
+            }
+            var toggleCheque = function () {
+                var isCheque = methodSelect.value === 'CHEQUE';
+                chequeInputs.forEach(function (input) {
+                    input.disabled = !isCheque;
+                    input.required = isCheque;
+                    input.style.display = isCheque ? 'inline-block' : 'none';
+                    if (!isCheque) {
+                        input.value = '';
+                    }
+                });
+            };
+            methodSelect.addEventListener('change', toggleCheque);
+            toggleCheque();
+        });
+    });
+</script>
+    <script src="/js/form-validation.js" defer></script>
+</body>
+</html>
